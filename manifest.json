@@ -1,0 +1,22 @@
+{
+    "name": "ResumeBuilder - Professional Resume Creator",
+    "short_name": "ResumeBuilder",
+    "description": "Create professional, job-winning resumes in minutes. Privacy-focused, free, and vector-based.",
+    "start_url": "/index.html",
+    "display": "standalone",
+    "background_color": "#0f172a",
+    "theme_color": "#0f172a",
+    "icons": [
+        {
+            "src": "icon.svg",
+            "sizes": "192x192 512x512",
+            "type": "image/svg+xml"
+        },
+        {
+            "src": "icon.svg",
+            "sizes": "192x192 512x512",
+            "type": "image/svg+xml",
+            "purpose": "maskable"
+        }
+    ]
+}

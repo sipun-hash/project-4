@@ -1,0 +1,52 @@
+/* Slider Indicators */
+.slider-indicators {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 15px;
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    pointer-events: none;
+    /* Allow clicks to pass through if needed, but dots control slider */
+}
+
+.slider-dot {
+    width: 12px;
+    height: 12px;
+    background-color: rgba(0, 0, 0, 0.2);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    pointer-events: auto;
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    /* subtle border for visibility on dark backgrounds */
+}
+
+.slider-dot:hover {
+    transform: scale(1.1);
+    background-color: rgba(0, 0, 0, 0.4);
+}
+
+.slider-dot.active {
+    background-color: #0f172a;
+    transform: scale(1.2);
+    border-color: #0f172a;
+    box-shadow: 0 0 10px rgba(15, 23, 42, 0.2);
+}
+
+#preview-wrapper {
+    /* Smooth scrolling for snap */
+    scroll-behavior: smooth;
+    -ms-overflow-style: none;
+    /* IE and Edge */
+    scrollbar-width: none;
+    /* Firefox */
+}
+
+#preview-wrapper::-webkit-scrollbar {
+    display: none;
+    /* Hide scrollbar for Chrome/Safari */
+}

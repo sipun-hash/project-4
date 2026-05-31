@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Note Share Loader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* Compact widget-style container */
+        #loader-card {
+            background: #ffffff;
+            width: 380px;
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        #canvas-wrapper {
+            position: relative;
+            width: 100%;
+            height: 140px; /* Constrained, clean height */
+            margin-bottom: 10px;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .meta-container {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 8px;
+            padding: 0 2px;
+        }
+
+        .status-text {
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            transition: color 0.3s ease;
+        }
+
+        .percentage {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0077ff;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Ultra-premium, thin progress bar */
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: #f1f5f9;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #0077ff;
+            border-radius: 10px;
+            transition: width 0.15s cubic-bezier(0.1, 0.8, 0.2, 1);
+        }
+
+        .interaction-hint {
+            margin-top: 20px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #94a3b8;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader-card">
+        <div id="canvas-wrapper">
+            <canvas id="paperCanvas"></canvas>
+        </div>
+        
+        <div class="meta-container">
+            <div class="status-text" id="statusMsg">Uploading notes...</div>
+            <div class="percentage" id="uploadPercent">0%</div>
+        </div>
+        
+        <div class="progress-track">
+            <div class="progress-fill" id="progressBar"></div>
+        </div>
+
+        <div class="interaction-hint">✨ Click to feed pages</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('paperCanvas');
+        const ctx = canvas.getContext('2d');
+        const uploadPercent = document.getElementById('uploadPercent');
+        const progressBar = document.getElementById('progressBar');
+        const statusMsg = document.getElementById('statusMsg');
+
+        // Fixed sizing matching the layout container
+        const width = 320;
+        const height = 140;
+        
+        canvas.width = width * window.devicePixelRatio;
+        canvas.height = height * window.devicePixelRatio;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+        // Target collector point (The visual folder tray)
+        const targetX = width / 2;
+        const targetY = height - 25;
+
+        let progress = 0;
+        let targetProgress = 0;
+        let notesArr = [];
+
+        // Cleaned up corporate-academic color palette
+        const palette = ['#0077ff', '#e0d4fe', '#0f172a', '#38bdf8'];
+
+        class NotePaper {
+            constructor(startX, startY, isUser = false) {
+                this.x = startX;
+                this.y = startY;
+                this.isUser = isUser;
+                
+                // Sleeker, more proportional note sizes
+                this.width = Math.random() * 8 + 12;
+                this.height = this.width * 1.3;
+                
+                const dx = targetX - this.x;
+                const dy = targetY - this.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                
+                this.speed = isUser ? 7 : Math.random() * 1.5 + 2.5;
+                this.vx = (dx / dist) * this.speed;
+                this.vy = (dy / dist) * this.speed;
+                
+                this.rotation = Math.random() * 0.4 - 0.2; // Controlled subtle rotation
+                this.scale = 1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                const dx = targetX - this.x;
+                const dy = targetY - this.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+
+                // Scale down as it enters the folder tray
+                if (dist < 40) {
+                    this.scale = dist / 40;
+                }
+
+                if (dist < 6) {
+                    targetProgress += this.isUser ? 3 : 0.8;
+                    if (targetProgress > 100) targetProgress = 100;
+                    return false;
+                }
+                return true;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.scale(this.scale, this.scale);
+                
+                // Crisp, subtle paper shadows
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.05)';
+                ctx.fillRect(-this.width/2 + 1.5, -this.height/2 + 1.5, this.width, this.height);
+
+                // Paper body
+                ctx.fillStyle = this.color || palette[Math.floor(Math.random() * palette.length)];
+                ctx.fillRect(-this.width/2, -this.height/2, this.width, this.height);
+
+                // Minimal lines on notes
+                ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(-this.width/4, -this.height/4); ctx.lineTo(this.width/4, -this.height/4);
+                ctx.moveTo(-this.width/4, 0); ctx.lineTo(this.width/4, 0);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        }
+
+        function spawnNaturalNote() {
+            if (progress >= 100) return;
+            // Streams cleanly down from top-left and top-right angles
+            const side = Math.random() > 0.5;
+            const startX = side ? Math.random() * 40 : width - Math.random() * 40;
+            const startY = -10;
+            notesArr.push(new NotePaper(startX, startY, false));
+        }
+
+        window.addEventListener('click', (e) => {
+            if (progress >= 100) return;
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+
+            if (clickX > 0 && clickX < width && clickY > 0 && clickY < height) {
+                for(let i=0; i<4; i++) {
+                    notesArr.push(new NotePaper(clickX + (Math.random()-0.5)*15, clickY + (Math.random()-0.5)*15, true));
+                }
+            }
+        });
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+
+            if (targetProgress < 100) targetProgress += 0.05;
+            progress += (targetProgress - progress) * 0.12;
+            if (progress > 100) progress = 100;
+
+            const currentPercent = Math.floor(progress);
+            uploadPercent.innerText = `${currentPercent}%`;
+            progressBar.style.width = `${currentPercent}%`;
+
+            // Micro-copy updates
+            if (currentPercent >= 100) {
+                statusMsg.innerText = "Ready!";
+                statusMsg.style.color = "#0077ff";
+            } else if (currentPercent > 75) {
+                statusMsg.innerText = "Generating previews...";
+            } else if (currentPercent > 45) {
+                statusMsg.innerText = "Indexing terms...";
+            }
+
+            if (Math.random() < 0.12) spawnNaturalNote();
+
+            // Draw clean target Tray (where the papers land)
+            ctx.save();
+            ctx.translate(targetX, targetY);
+            ctx.fillStyle = '#f1f5f9';
+            // Subtle folder tray shape
+            ctx.beginPath();
+            ctx.roundRect(-24, -6, 48, 12, 4);
+            ctx.fill();
+            ctx.restore();
+
+            // Render papers
+            notesArr = notesArr.filter(note => {
+                const alive = note.update();
+                if (alive) note.draw();
+                return alive;
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
